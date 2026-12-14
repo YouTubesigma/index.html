@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FPS Calculator</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0a0a0a;--panel:#141414;--panel2:#0d0d0d;--line:#2a2a2a;--line2:#383838;--txt:#f0f0f0;--muted:#8a8a8a;--dim:#666}
+body{font-family:'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;padding:30px 15px}
+.lang-screen{position:fixed;inset:0;background:#0a0a0a;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px;gap:24px}
+.lang-screen.hidden{display:none}
+.lang-screen h2{color:#fff;font-size:1.3rem;letter-spacing:1px;text-align:center}
+.lang-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;width:100%;max-width:640px}
+.lang-btn{padding:16px;border:1px solid var(--line2);border-radius:12px;background:var(--panel2);color:#f0f0f0;font-size:1rem;cursor:pointer;transition:.2s;text-align:center}
+.lang-btn:hover{border-color:#fff;background:#fff;color:#000}
+.container{max-width:960px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:30px;box-shadow:0 20px 60px rgba(0,0,0,.8)}
+.topbar{display:flex;justify-content:flex-end;margin-bottom:6px}
+.lang-select{position:relative}
+.lang-select .sel{padding:8px 12px;border-radius:10px;border:1px solid var(--line2);background:var(--panel2);color:var(--txt);cursor:pointer;font-size:.85rem;display:flex;gap:8px;align-items:center}
+.lang-select .sel:hover{border-color:#fff}
+.lang-select .drop{position:absolute;right:0;top:calc(100% + 6px);background:#111;border:1px solid var(--line2);border-radius:10px;min-width:150px;max-height:0;overflow:hidden;opacity:0;transform:translateY(-6px);transition:.2s;z-index:60;box-shadow:0 15px 40px rgba(0,0,0,.9)}
+.lang-select.open .drop{max-height:340px;overflow-y:auto;opacity:1;transform:translateY(0)}
+.lang-item{padding:10px 14px;cursor:pointer;font-size:.88rem;border-bottom:1px solid rgba(255,255,255,.04)}
+.lang-item:hover{background:#1f1f1f}
+.lang-item.active{background:#fff;color:#000;font-weight:600}
+h1{text-align:center;font-size:1.9rem;margin-bottom:6px;color:#fff;letter-spacing:2px}
+.subtitle{text-align:center;color:var(--muted);margin-bottom:26px;font-size:.92rem}
+.selectors{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:16px}
+@media(max-width:600px){.selectors{grid-template-columns:1fr}}
+.field-label{display:block;font-weight:600;margin-bottom:8px;color:#b0b0b0;font-size:.78rem;letter-spacing:1px;text-transform:uppercase}
+.custom-select{position:relative}
+.custom-select .selected{width:100%;padding:13px 15px;border-radius:12px;border:1px solid var(--line2);background:var(--panel2);color:var(--txt);font-size:.95rem;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;transition:.2s}
+.custom-select .selected:hover,.custom-select.open .selected{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.08)}
+.custom-select .arrow{transition:transform .25s;font-size:.75rem;color:var(--muted)}
+.custom-select.open .arrow{transform:rotate(180deg)}
+.custom-select .dropdown{position:absolute;top:calc(100% + 8px);left:0;right:0;background:#111;border:1px solid var(--line2);border-radius:12px;max-height:0;overflow:hidden;opacity:0;transform:translateY(-8px);transition:.22s;z-index:50;box-shadow:0 15px 40px rgba(0,0,0,.9)}
+.custom-select.open .dropdown{max-height:360px;opacity:1;transform:translateY(0);overflow-y:auto}
+.dropdown-search{width:100%;padding:12px 14px;border:none;border-bottom:1px solid var(--line);background:#0a0a0a;color:#fff;font-size:.92rem;outline:none;position:sticky;top:0}
+.dropdown-search::placeholder{color:var(--dim)}
+.dropdown-item{padding:11px 15px;cursor:pointer;font-size:.9rem;border-bottom:1px solid rgba(255,255,255,.04);transition:.15s}
+.dropdown-item:hover{background:#1f1f1f}
+.dropdown-item.active{background:#fff;color:#000;font-weight:600}
+.dropdown-empty{padding:13px;color:var(--dim);font-size:.88rem;text-align:center}
+.btn{display:block;width:100%;padding:15px;border:1px solid #fff;border-radius:12px;background:#f0f0f0;color:#0a0a0a;font-size:1rem;font-weight:700;cursor:pointer;transition:.25s;letter-spacing:1px;text-transform:uppercase}
+.btn:hover{background:#fff;transform:translateY(-2px);box-shadow:0 10px 30px rgba(255,255,255,.15)}
+.results{margin-top:24px}
+.section-title{font-size:.78rem;color:#b0b0b0;text-transform:uppercase;letter-spacing:1px;margin:18px 0 10px}
+.game-card{background:var(--panel2);border:1px solid var(--line);border-radius:14px;margin-bottom:12px;overflow:hidden;animation:fadeIn .4s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.game-header{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:16px 18px;cursor:pointer;transition:background .2s}
+.game-header:hover{background:rgba(255,255,255,.03)}
+.game-name{font-size:1rem;font-weight:600;color:#fff}
+.game-info{font-size:.75rem;color:var(--muted);margin-top:4px}
+.game-right{display:flex;align-items:center;gap:14px}
+.fps{font-size:1.5rem;font-weight:800;min-width:100px;text-align:right}
+.fps.high{color:#fff}.fps.mid{color:#b0b0b0}.fps.low{color:#666}
+.fps small{font-size:.72rem;font-weight:500;color:var(--muted);display:block}
+.chevron{color:var(--muted);font-size:.75rem;transition:transform .25s}
+.game-card.open .chevron{transform:rotate(180deg)}
+.game-settings{max-height:0;overflow:hidden;transition:max-height .35s ease;border-top:1px solid transparent}
+.game-card.open .game-settings{max-height:620px;border-top:1px solid var(--line)}
+.settings-inner{padding:18px}
+.setting-row{margin-bottom:16px}
+.setting-row:last-child{margin-bottom:0}
+.setting-label{display:flex;justify-content:space-between;font-size:.75rem;color:#b0b0b0;text-transform:uppercase;letter-spacing:.8px;margin-bottom:9px}
+.setting-label b{color:#fff}
+.segmented{display:flex;gap:6px;flex-wrap:wrap}
+.segmented button{flex:1;min-width:66px;padding:9px 6px;border:1px solid var(--line2);background:transparent;color:#b0b0b0;border-radius:8px;cursor:pointer;font-size:.82rem;font-weight:600;transition:.18s}
+.segmented button:hover{border-color:#fff;color:#fff}
+.segmented button.active{background:#fff;color:#000;border-color:#fff}
+.price-box{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:20px}
+.price-title{font-size:.78rem;color:#b0b0b0;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px}
+.price-modes{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.price-modes button{flex:1;min-width:110px;padding:9px 8px;border:1px solid var(--line2);background:transparent;color:#b0b0b0;border-radius:8px;cursor:pointer;font-size:.8rem;font-weight:600;transition:.18s}
+.price-modes button:hover{border-color:#fff;color:#fff}
+.price-modes button.active{background:#fff;color:#000;border-color:#fff}
+.price-total{font-size:1.7rem;font-weight:800;color:#fff;text-align:center;margin-bottom:14px}
+.price-list{font-size:.85rem;color:#b0b0b0}
+.price-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line)}
+.price-row:last-child{border-bottom:none}
+.price-row b{color:#fff}
+.summary{text-align:center;margin-top:18px;padding:16px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;font-size:.92rem;color:#b0b0b0}
+.summary b{color:#fff}
+.note{text-align:center;margin-top:16px;font-size:.75rem;color:var(--dim)}
+</style>
+</head>
+<body>
+
+<div class="lang-screen" id="langScreen">
+  <h2 id="langScreenTitle">Выберите язык · Choose language</h2>
+  <div class="lang-grid" id="langGrid"></div>
+</div>
+
+<div class="container">
+  <div class="topbar"><div class="lang-select" id="langSelect"></div></div>
+  <h1 id="title"></h1>
+  <p class="subtitle" id="subtitle"></p>
+
+  <div class="selectors">
+    <div><span class="field-label" id="lblGpu"></span><div class="custom-select" id="gpuSelect"></div></div>
+    <div><span class="field-label" id="lblCpu"></span><div class="custom-select" id="cpuSelect"></div></div>
+  </div>
+
+  <div class="selectors">
+    <div><span class="field-label" id="lblGame"></span><div class="custom-select" id="gameSelect"></div></div>
+    <div></div>
+  </div>
+
+  <button class="btn" id="calcBtn"></button>
+
+  <div class="price-box" id="priceBox">
+    <div class="price-title" id="priceTitle"></div>
+    <div class="price-modes" id="priceModes"></div>
+    <div class="price-total" id="priceTotal"></div>
+    <div class="price-list" id="priceList"></div>
+  </div>
+
+  <div class="results" id="results"></div>
+  <div class="note" id="note"></div>
+</div>
+
+<script>
+/* ===== ЯЗЫКИ (сокращённо, но полноценно) ===== */
+const LANGS = {
+  ru:{title:"КАЛЬКУЛЯТОР FPS",subtitle:"Выбери видеокарту, процессор и игру — узнай FPS",gpu:"Видеокарта",cpu:"Процессор",game:"Игра",calc:"Рассчитать FPS",search:"Поиск…",notFound:"Ничего не найдено",low:"Низкие",medium:"Средние",high:"Высокие",ultra:"Ультра",res:"Разрешение",quality:"Качество графики",top:"Топ-5 популярных игр",all:"Все игры",excellent:"отлично",playable:"играбельно",weak:"слабо",avg:"Средний FPS",games60:"Игр с 60+ FPS",of:"из",bundle:"Связка",note:"* Расчёт приблизительный. Реальный FPS зависит от версии игры и драйверов.",price:"Стоимость сборки",onlyGpuCpu:"Только GPU+CPU",withRest:"+ остальные компоненты",withPeriph:"+ монитор и периферия",priceNote:"Цены ориентировочные, в рублях",priceRows:{gpu:"Видеокарта",cpu:"Процессор",mb:"Материнская плата",ram:"ОЗУ (16 ГБ)",psu:"Блок питания",case:"Корпус",storage:"SSD 1 ТБ",cooler:"Охлаждение",monitor:"Монитор",periph:"Клавиатура + мышь"},total:"Итого"},
+  en:{title:"FPS CALCULATOR",subtitle:"Pick GPU, CPU and a game — see FPS",gpu:"Graphics card",cpu:"Processor",game:"Game",calc:"Calculate FPS",search:"Search…",notFound:"Nothing found",low:"Low",medium:"Medium",high:"High",ultra:"Ultra",res:"Resolution",quality:"Graphics quality",top:"Top 5 popular games",all:"All games",excellent:"great",playable:"playable",weak:"weak",avg:"Average FPS",games60:"Games with 60+ FPS",of:"of",bundle:"Build",note:"* Approximate calculation. Real FPS depends on game version and drivers.",price:"Build cost",onlyGpuCpu:"GPU+CPU only",withRest:"+ other components",withPeriph:"+ monitor & peripherals",priceNote:"Approximate prices in USD",priceRows:{gpu:"Graphics card",cpu:"Processor",mb:"Motherboard",ram:"RAM (16 GB)",psu:"Power supply",case:"Case",storage:"SSD 1 TB",cooler:"Cooler",monitor:"Monitor",periph:"Keyboard + mouse"},total:"Total"},
+  uk:{title:"КАЛЬКУЛЯТОР FPS",subtitle:"Обери відеокарту, процесор і гру — дізнайся FPS",gpu:"Відеокарта",cpu:"Процесор",game:"Гра",calc:"Розрахувати FPS",search:"Пошук…",notFound:"Нічого не знайдено",low:"Низькі",medium:"Середні",high:"Високі",ultra:"Ультра",res:"Роздільна здатність",quality:"Якість графіки",top:"Топ-5 популярних ігор",all:"Усі ігри",excellent:"відмінно",playable:"грабельно",weak:"слабко",avg:"Середній FPS",games60:"Ігор з 60+ FPS",of:"з",bundle:"Зв'язка",note:"* Розрахунок приблизний. Реальний FPS залежить від версії гри та драйверів.",price:"Вартість збірки",onlyGpuCpu:"Тільки GPU+CPU",withRest:"+ інші компоненти",withPeriph:"+ монітор та периферія",priceNote:"Ціни орієнтовні, у гривнях",priceRows:{gpu:"Відеокарта",cpu:"Процесор",mb:"Материнська плата",ram:"ОЗП (16 ГБ)",psu:"Блок живлення",case:"Корпус",storage:"SSD 1 ТБ",cooler:"Охолодження",monitor:"Монітор",periph:"Клавіатура + миша"},total:"Разом"},
+  kk:{title:"FPS КАЛЬКУЛЯТОРЫ",subtitle:"Видеокарта, процессор және ойынды таңда — FPS біл",gpu:"Видеокарта",cpu:"Процессор",game:"Ойын",calc:"FPS есептеу",search:"Іздеу…",notFound:"Ештеңе табылмады",low:"Төмен",medium:"Орташа",high:"Жоғары",ultra:"Ультра",res:"Ажыратымдылық",quality:"Графика сапасы",top:"Топ-5 танымал ойын",all:"Барлық ойындар",excellent:"тамаша",playable:"ойнауға болады",weak:"әлсіз",avg:"Орташа FPS",games60:"60+ FPS ойындар",of:"ішінен",bundle:"Жүйе",note:"* Есеп шамамен. Нақты FPS ойын нұсқасы мен драйверлерге байланысты.",price:"Жинақ құны",onlyGpuCpu:"Тек GPU+CPU",withRest:"+ қалған компоненттер",withPeriph:"+ монитор мен периферия",priceNote:"Бағалар шамамен, теңгеде",priceRows:{gpu:"Видеокарта",cpu:"Процессор",mb:"Аналық плата",ram:"ЖЖҚ (16 ГБ)",psu:"Қуат блогы",case:"Корпус",storage:"SSD 1 ТБ",cooler:"Салқындату",monitor:"Монитор",periph:"Пернетақта + тінтуір"},total:"Барлығы"},
+  de:{title:"FPS-RECHNER",subtitle:"Wähle GPU, CPU und ein Spiel — sieh FPS",gpu:"Grafikkarte",cpu:"Prozessor",game:"Spiel",calc:"FPS berechnen",search:"Suchen…",notFound:"Nichts gefunden",low:"Niedrig",medium:"Mittel",high:"Hoch",ultra:"Ultra",res:"Auflösung",quality:"Grafikqualität",top:"Top 5 beliebte Spiele",all:"Alle Spiele",excellent:"sehr gut",playable:"spielbar",weak:"schwach",avg:"Durchschnittliche FPS",games60:"Spiele mit 60+ FPS",of:"von",bundle:"System",note:"* Ungefähre Berechnung. Echte FPS hängen von Spielversion und Treibern ab.",price:"Build-Kosten",onlyGpuCpu:"Nur GPU+CPU",withRest:"+ weitere Komponenten",withPeriph:"+ Monitor & Peripherie",priceNote:"Ungefähre Preise in EUR",priceRows:{gpu:"Grafikkarte",cpu:"Prozessor",mb:"Mainboard",ram:"RAM (16 GB)",psu:"Netzteil",case:"Gehäuse",storage:"SSD 1 TB",cooler:"Kühlung",monitor:"Monitor",periph:"Tastatur + Maus"},total:"Gesamt"},
+  fr:{title:"CALCULATEUR FPS",subtitle:"Choisis GPU, CPU et un jeu — vois les FPS",gpu:"Carte graphique",cpu:"Processeur",game:"Jeu",calc:"Calculer FPS",search:"Rechercher…",notFound:"Rien trouvé",low:"Bas",medium:"Moyen",high:"Élevé",ultra:"Ultra",res:"Résolution",quality:"Qualité graphique",top:"Top 5 jeux populaires",all:"Tous les jeux",excellent:"excellent",playable:"jouable",weak:"faible",avg:"FPS moyen",games60:"Jeux avec 60+ FPS",of:"sur",bundle:"Config",note:"* Calcul approximatif. Les FPS réels dépendent de la version du jeu et des pilotes.",price:"Coût du build",onlyGpuCpu:"GPU+CPU seulement",withRest:"+ autres composants",withPeriph:"+ écran & périphériques",priceNote:"Prix approximatifs en EUR",priceRows:{gpu:"Carte graphique",cpu:"Processeur",mb:"Carte mère",ram:"RAM (16 Go)",psu:"Alimentation",case:"Boîtier",storage:"SSD 1 To",cooler:"Refroidissement",monitor:"Écran",periph:"Clavier + souris"},total:"Total"},
+  es:{title:"CALCULADORA FPS",subtitle:"Elige GPU, CPU y un juego — mira los FPS",gpu:"Tarjeta gráfica",cpu:"Procesador",game:"Juego",calc:"Calcular FPS",search:"Buscar…",notFound:"Nada encontrado",low:"Bajo",medium:"Medio",high:"Alto",ultra:"Ultra",res:"Resolución",quality:"Calidad gráfica",top:"Top 5 juegos populares",all:"Todos los juegos",excellent:"excelente",playable:"jugable",weak:"débil",avg:"FPS medio",games60:"Juegos con 60+ FPS",of:"de",bundle:"Config",note:"* Cálculo aproximado. Los FPS reales dependen de la versión del juego y los drivers.",price:"Coste del equipo",onlyGpuCpu:"Solo GPU+CPU",withRest:"+ otros componentes",withPeriph:"+ monitor y periféricos",priceNote:"Precios aproximados en EUR",priceRows:{gpu:"Tarjeta gráfica",cpu:"Procesador",mb:"Placa base",ram:"RAM (16 GB)",psu:"Fuente",case:"Caja",storage:"SSD 1 TB",cooler:"Refrigeración",monitor:"Monitor",periph:"Teclado + ratón"},total:"Total"},
+  zh:{title:"FPS 计算器",subtitle:"选择显卡、处理器和游戏 — 查看 FPS",gpu:"显卡",cpu:"处理器",game:"游戏",calc:"计算 FPS",search:"搜索…",notFound:"未找到",low:"低",medium:"中",high:"高",ultra:"极高",res:"分辨率",quality:"画质",top:"5 款热门游戏",all:"所有游戏",excellent:"优秀",playable:"可玩",weak:"较弱",avg:"平均 FPS",games60:"60+ FPS 游戏数",of:"共",bundle:"配置",note:"* 近似计算。实际 FPS 取决于游戏版本和驱动。",price:"整机价格",onlyGpuCpu:"仅 GPU+CPU",withRest:"+ 其他配件",withPeriph:"+ 显示器与外设",priceNote:"参考价格（人民币）",priceRows:{gpu:"显卡",cpu:"处理器",mb:"主板",ram:"内存 (16 GB)",psu:"电源",case:"机箱",storage:"SSD 1 TB",cooler:"散热器",monitor:"显示器",periph:"键盘 + 鼠标"},total:"合计"},
+  ja:{title:"FPS 計算ツール",subtitle:"GPU・CPU・ゲームを選んでFPSを確認",gpu:"グラフィックカード",cpu:"プロセッサ",game:"ゲーム",calc:"FPSを計算",search:"検索…",notFound:"見つかりません",low:"低",medium:"中",high:"高",ultra:"最高",res:"解像度",quality:"グラフィック品質",top:"人気ゲームTOP5",all:"すべてのゲーム",excellent:"最高",playable:"プレイ可能",weak:"弱い",avg:"平均FPS",games60:"60+ FPSのゲーム",of:"/",bundle:"構成",note:"* 概算です。実際のFPSはゲームやドライバーによって異なります。",price:"構成の価格",onlyGpuCpu:"GPU+CPUのみ",withRest:"+ その他部品",withPeriph:"+ モニター・周辺機器",priceNote:"おおよその価格（円）",priceRows:{gpu:"グラフィックカード",cpu:"プロセッサ",mb:"マザーボード",ram:"メモリ (16 GB)",psu:"電源",case:"ケース",storage:"SSD 1 TB",cooler:"クーラー",monitor:"モニター",periph:"キーボード + マウス"},total:"合計"},
+  ko:{title:"FPS 계산기",subtitle:"GPU, CPU, 게임을 선택하고 FPS 확인",gpu:"그래픽 카드",cpu:"프로세서",game:"게임",calc:"FPS 계산",search:"검색…",notFound:"찾을 수 없음",low:"낮음",medium:"중간",high:"높음",ultra:"최고",res:"해상도",quality:"그래픽 품질",top:"인기 게임 TOP 5",all:"모든 게임",excellent:"훌륭",playable:"가능",weak:"약함",avg:"평균 FPS",games60:"60+ FPS 게임",of:"/",bundle:"구성",note:"* 대략적인 계산입니다. 실제 FPS는 게임 버전과 드라이버에 따라 다릅니다.",price:"구성 가격",onlyGpuCpu:"GPU+CPU만",withRest:"+ 기타 부품",withPeriph:"+ 모니터 및 주변기기",priceNote:"대략적인 가격 (원)",priceRows:{gpu:"그래픽 카드",cpu:"프로세서",mb:"메인보드",ram:"RAM (16 GB)",psu:"파워 서플라이",case:"케이스",storage:"SSD 1 TB",cooler:"쿨러",monitor:"모니터",periph:"키보드 + 마우스"},total:"합계"}
+};
+const LANG_NAMES = {ru:"Русский",en:"English",uk:"Українська",kk:"Қазақша",de:"Deutsch",fr:"Français",es:"Español",zh:"中文",ja:"日本語",ko:"한국어"};
+let currentLang = localStorage.getItem("fps_lang") || null;
+const t = (k) => (LANGS[currentLang] && LANGS[currentLang][k]) || LANGS.en[k] || k;
+
+/* ===== ДАННЫЕ ===== */
+const gpus = {
+  "Intel UHD 620":{perf:8,price:0},"NVIDIA GTX 1050 Ti":{perf:35,price:9000},"NVIDIA GTX 1650":{perf:48,price:13000},"NVIDIA RTX 3050":{perf:62,price:20000},"NVIDIA RTX 3060":{perf:78,price:27000},"NVIDIA RTX 4060":{perf:92,price:35000},"NVIDIA RTX 4070":{perf:112,price:55000},"NVIDIA RTX 4080":{perf:135,price:95000},"NVIDIA RTX 4090":{perf:165,price:180000},"AMD RX 580":{perf:40,price:8000},"AMD RX 6600":{perf:68,price:22000},"AMD RX 6700 XT":{perf:85,price:30000},"AMD RX 7800 XT":{perf:110,price:55000},"AMD RX 7900 XTX":{perf:150,price:110000}
+};
+const cpus = {
+  "Intel Core i3-10100":{perf:30,price:6000},"Intel Core i5-10400F":{perf:45,price:8000},"Intel Core i5-12400F":{perf:60,price:12000},"Intel Core i7-12700K":{perf:80,price:24000},"Intel Core i9-13900K":{perf:100,price:45000},"AMD Ryzen 3 3200G":{perf:25,price:5000},"AMD Ryzen 5 3600":{perf:50,price:9000},"AMD Ryzen 5 5600":{perf:65,price:11000},"AMD Ryzen 7 5800X3D":{perf:85,price:25000},"AMD Ryzen 7 7800X3D":{perf:100,price:40000}
+};
+const OTHER = {mb:9000,ram:5000,psu:6000,case:4000,storage:6000,cooler:4000};
+const PERIPH = {monitor:15000,periph:4000};
+const QUALITY = [{key:"low",mult:1.45},{key:"medium",mult:1.00},{key:"high",mult:0.72},{key:"ultra",mult:0.55}];
+const RESOLUTION = [{key:"720",label:"1280×720",mult:1.35},{key:"1080",label:"1920×1080",mult:1.00},{key:"1440",label:"2560×1440",mult:0.68},{key:"4k",label:"3840×2160",mult:0.42}];
+
+/* Игры (~45) */
+const GAMES = [
+  {name:"Counter-Strike 2",base:400,cpuSens:0.9,gpuSens:0.5,popular:true},
+  {name:"Valorant",base:500,cpuSens:1.0,gpuSens:0.3,popular:true},
+  {name:"Fortnite",base:220,cpuSens:0.6,gpuSens:0.9,popular:true},
+  {name:"Minecraft",base:350,cpuSens:0.9,gpuSens:0.4,popular:true},
+  {name:"GTA V",base:200,cpuSens:0.7,gpuSens:0.8,popular:true},
+  {name:"Dota 2",base:300,cpuSens:0.8,gpuSens:0.6},
+  {name:"Cyberpunk 2077",base:130,cpuSens:0.4,gpuSens:1.1},
+  {name:"Red Dead Redemption 2",base:150,cpuSens:0.4,gpuSens:1.0},
+  {name:"Elden Ring",base:140,cpuSens:0.5,gpuSens:1.0},
+  {name:"Warzone",base:160,cpuSens:0.7,gpuSens:0.9},
+  {name:"Apex Legends",base:220,cpuSens:0.7,gpuSens:0.8},
+  {name:"Hogwarts Legacy",base:120,cpuSens:0.5,gpuSens:1.1},
+  {name:"PUBG",base:180,cpuSens:0.7,gpuSens:0.9},
+  {name:"Roblox",base:400,cpuSens:0.8,gpuSens:0.4},
+  {name:"Rust",base:150,cpuSens:0.8,gpuSens:0.8},
+  {name:"League of Legends",base:400,cpuSens:0.9,gpuSens:0.4},
+  {name:"Overwatch 2",base:260,cpuSens:0.6,gpuSens:0.8},
+  {name:"Rainbow Six Siege",base:280,cpuSens:0.7,gpuSens:0.7},
+  {name:"Rocket League",base:350,cpuSens:0.7,gpuSens:0.6},
+  {name:"EA FC / FIFA",base:250,cpuSens:0.6,gpuSens:0.7},
+  {name:"The Witcher 3",base:170,cpuSens:0.5,gpuSens:0.9},
+  {name:"Starfield",base:110,cpuSens:0.6,gpuSens:1.0},
+  {name:"Baldur's Gate 3",base:120,cpuSens:0.7,gpuSens:0.9},
+  {name:"Resident Evil 4 Remake",base:160,cpuSens:0.4,gpuSens:1.0},
+  {name:"Black Myth: Wukong",base:110,cpuSens:0.5,gpuSens:1.1},
+  {name:"Helldivers 2",base:140,cpuSens:0.7,gpuSens:0.9},
+  {name:"Palworld",base:160,cpuSens:0.7,gpuSens:0.9},
+  {name:"Valheim",base:170,cpuSens:0.7,gpuSens:0.8},
+  {name:"Terraria",base:450,c
